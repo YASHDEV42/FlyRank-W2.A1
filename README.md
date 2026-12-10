@@ -93,13 +93,15 @@ The same requests pass against the in-memory version and the SQLite version. Tha
 
 In A1 the same steps lost task 4, because the list lived only in RAM.
 
-## Database in DB Browser for SQLite
+## The database file
 
-![tasks.db open in DB Browser for SQLite](docs/db-browser.png)
+`tasks.db` opened in DBeaver (a free database viewer, works like DB Browser for SQLite). The `tasks` table holds the 3 seeded tasks plus "Survive a restart", which I created through the API and which was still there after restarting the server.
+
+![tasks.db open in DBeaver](docs/db-browser.png)
 
 ## Exploring SQLite by hand (Stage 4)
 
-I opened `tasks.db` and ran these queries directly:
+I opened `tasks.db` in a SQL editor and ran these queries directly:
 
 ```sql
 SELECT * FROM tasks;                  -- 4 rows: the 3 examples + "Read SQLBolt"
