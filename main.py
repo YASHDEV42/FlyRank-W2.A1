@@ -5,6 +5,8 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, StrictStr, field_validator
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+import db
+
 app = FastAPI(title="Task API", version="1.0", description="A simple in-memory to-do CRUD API.")
 
 
@@ -19,6 +21,9 @@ def example_tasks():
 
 # Our "database": a plain Python list that lives in memory (RAM)
 tasks = example_tasks()
+
+# Create tasks.db, its table and the 3 example tasks (only on the first run)
+db.init_db()
 
 
 # ---------- Models (they also drive the Swagger UI schemas) ----------
