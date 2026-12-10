@@ -59,3 +59,18 @@ Interactive docs are built in at http://localhost:8000/docs. Use "Try it out" to
 
 I created two tasks (ids 4 and 5) and restarted the server. After the restart, `GET /tasks` returned only the 3 example tasks, so the new ones were gone.
 This happens because the tasks live only in a Python list in RAM, which is rebuilt from scratch every time the process starts. Storing them in a database (for example SQLite or PostgreSQL) would keep them across restarts.
+
+## Exploring SQLite by hand (W3 A2, Stage 4)
+
+I opened `tasks.db` and ran these queries directly:
+
+```sql
+SELECT * FROM tasks;                  -- 4 rows: the 3 examples + "Read SQLBolt"
+SELECT * FROM tasks WHERE done = 1;   -- 1 row: (3, 'Buy milk', 1)
+SELECT COUNT(*) FROM tasks;           -- 4
+UPDATE tasks SET done = 1;            -- 4 rows changed
+DELETE FROM tasks WHERE done = 1;     -- 4 rows deleted
+```
+
+`SELECT * FROM tasks WHERE done = 1;` returned only "Buy milk", the one task already marked as done.
+After the `DELETE`, `GET /tasks` returned `[]` straight away, without restarting the server, because the API and the SQL tool read the same file.
