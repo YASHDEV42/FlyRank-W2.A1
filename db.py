@@ -77,3 +77,12 @@ def get_task(task_id):
         row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
     conn.close()
     return to_dict(row) if row else None
+
+
+def create_task(title):
+    # INSERT a new task; the database hands out the id
+    with connect() as conn:
+        cursor = conn.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (title, 0))
+        new_id = cursor.lastrowid
+    conn.close()
+    return get_task(new_id)

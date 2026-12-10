@@ -145,11 +145,8 @@ def get_task(task_id: int):
           description="Create a task from a title; it starts with done=false.",
           response_model=Task, responses={201: {"description": "Task created"}, **BAD_REQUEST})
 def create_task(body: TaskCreate):
-    # Next id = biggest existing id + 1 (or 1 if the list is empty)
-    new_id = max((t["id"] for t in tasks), default=0) + 1
-    task = {"id": new_id, "title": body.title, "done": False}
-    tasks.append(task)
-    return task
+    # INSERT INTO tasks; SQLite assigns the id and done starts as false (0)
+    return db.create_task(body.title)
 
 
 @app.put("/tasks/{task_id}", tags=["tasks"], summary="Update a task",
