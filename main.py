@@ -106,11 +106,11 @@ def validation_error(request: Request, exc: RequestValidationError):
 
 
 def find_task(task_id: int):
-    # Return the task with this id, or raise a 404 error
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
-    raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+    # Return the task with this id from the database, or raise a 404 error
+    task = db.get_task(task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+    return task
 
 
 # ---------- Endpoints ----------
@@ -131,13 +131,8 @@ def health():
          description="Return all tasks, optionally filtered by ?done=true|false and/or ?search=word.",
          response_model=list[Task], responses={200: {"description": "Matching tasks"}, **BAD_REQUEST})
 def list_tasks(done: bool | None = None, search: str | None = None):
-    result = tasks
-    if done is not None:
-        result = [t for t in result if t["done"] == done]
-    if search:
-        # Case-insensitive "title contains" match
-        result = [t for t in result if search.lower() in t["title"].lower()]
-    return result
+    # Filtering and search now happen in SQL (WHERE done = ? / title LIKE ?)
+    return db.list_tasks(done=done, search=search)
 
 
 @app.get("/tasks/{task_id}", tags=["tasks"], summary="Get a task", description="Return one task by its id.",

@@ -43,3 +43,37 @@ def init_db():
         if count == 0:
             seed(conn)
     conn.close()
+
+
+def to_dict(row):
+    # A database row -> the JSON shape the API returns (0/1 becomes false/true)
+    return {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
+
+
+def list_tasks(done=None, search=None):
+    # Build one SELECT; every user value goes in as a ? parameter, never glued into the SQL
+    sql = "SELECT * FROM tasks"
+    conditions, params = [], []
+    if done is not None:
+        conditions.append("done = ?")
+        params.append(int(done))
+    if search:
+        # LIKE is case-insensitive for ASCII; escape % and _ so they match literally
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions.append("title LIKE ? ESCAPE '\\'")
+        params.append(f"%{escaped}%")
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
+    sql += " ORDER BY id"
+    with connect() as conn:
+        rows = conn.execute(sql, params).fetchall()
+    conn.close()
+    return [to_dict(r) for r in rows]
+
+
+def get_task(task_id):
+    # One task as a dict, or None if no row has this id
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    conn.close()
+    return to_dict(row) if row else None
