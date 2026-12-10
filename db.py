@@ -39,6 +39,8 @@ def init_db():
             )
             """
         )
+        # Index on "done": lets ?done=true|false find matching rows without scanning the whole table
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_done ON tasks (done)")
         count = conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
         if count == 0:
             seed(conn)
