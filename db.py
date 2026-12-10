@@ -86,3 +86,43 @@ def create_task(title):
         new_id = cursor.lastrowid
     conn.close()
     return get_task(new_id)
+
+
+def update_task(task_id, changes):
+    # Merge the sent fields into the current task, then UPDATE the row; None if no such id
+    task = get_task(task_id)
+    if task is None:
+        return None
+    task.update(changes)
+    with connect() as conn:
+        conn.execute(
+            "UPDATE tasks SET title = ?, done = ? WHERE id = ?",
+            (task["title"], int(task["done"]), task_id),
+        )
+    conn.close()
+    return get_task(task_id)
+
+
+def delete_task(task_id):
+    # DELETE the row; True if a row was removed, False if the id didn't exist
+    with connect() as conn:
+        deleted = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,)).rowcount
+    conn.close()
+    return deleted > 0
+
+
+def stats():
+    # Counting happens in SQL, not in a Python loop
+    with connect() as conn:
+        total, done = conn.execute("SELECT COUNT(*), COALESCE(SUM(done), 0) FROM tasks").fetchone()
+    conn.close()
+    return {"total": total, "done": done, "open": total - done}
+
+
+def reset():
+    # Delete everything and re-seed in ONE transaction, so it can't half-finish
+    with connect() as conn:
+        conn.execute("DELETE FROM tasks")
+        seed(conn)
+    conn.close()
+    return list_tasks()

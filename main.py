@@ -7,20 +7,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import db
 
-app = FastAPI(title="Task API", version="1.0", description="A simple in-memory to-do CRUD API.")
+app = FastAPI(title="Task API", version="1.0", description="A simple to-do CRUD API backed by SQLite.")
 
-
-def example_tasks():
-    # A fresh copy of the 3 starting tasks (used at startup and by /reset)
-    return [
-        {"id": 1, "title": "Learn FastAPI", "done": False},
-        {"id": 2, "title": "Write the README", "done": False},
-        {"id": 3, "title": "Buy milk", "done": True},
-    ]
-
-
-# Our "database": a plain Python list that lives in memory (RAM)
-tasks = example_tasks()
 
 # Create tasks.db, its table and the 3 example tasks (only on the first run)
 db.init_db()
@@ -153,19 +141,19 @@ def create_task(body: TaskCreate):
          description="Change the title and/or done status; fields you leave out stay the same.",
          response_model=Task, responses={200: {"description": "Task updated"}, **BAD_REQUEST, **NOT_FOUND})
 def update_task(task_id: int, body: TaskUpdate):
-    task = find_task(task_id)
+    find_task(task_id)  # 404 if the id doesn't exist
     changes = body.model_dump(exclude_unset=True)  # only fields that were sent
     if not changes:
         raise HTTPException(status_code=400, detail="Provide at least one of: title, done")
-    task.update(changes)
-    return task
+    return db.update_task(task_id, changes)  # UPDATE tasks SET title = ?, done = ? WHERE id = ?
 
 
 @app.delete("/tasks/{task_id}", status_code=204, tags=["tasks"], summary="Delete a task",
             description="Remove a task; the response has an empty body.",
             responses={204: {"description": "Task deleted (empty body)"}, **BAD_REQUEST, **NOT_FOUND})
 def delete_task(task_id: int):
-    tasks.remove(find_task(task_id))
+    if not db.delete_task(task_id):  # DELETE FROM tasks WHERE id = ?
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
     return Response(status_code=204)  # 204 = success, empty body
 
 
@@ -173,16 +161,14 @@ def delete_task(task_id: int):
          description="Count of all, done and open tasks.",
          response_model=Stats, responses={200: {"description": "Task counts"}})
 def stats():
-    done_count = sum(1 for t in tasks if t["done"])
-    return {"total": len(tasks), "done": done_count, "open": len(tasks) - done_count}
+    return db.stats()  # SELECT COUNT(*), SUM(done) FROM tasks
 
 
 @app.post("/reset", tags=["extras"], summary="Reset tasks",
           description="Throw away all changes and restore the 3 example tasks.",
           response_model=list[Task], responses={200: {"description": "The restored tasks"}})
 def reset():
-    tasks[:] = example_tasks()  # replace the list contents in place
-    return tasks
+    return db.reset()  # delete all rows and re-seed, in one transaction
 
 
 # ---------- Swagger: hide FastAPI's automatic 422 (we return 400 instead) ----------
