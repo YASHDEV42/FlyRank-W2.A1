@@ -7,10 +7,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import db
 
-app = FastAPI(title="Task API", version="1.0", description="A simple to-do CRUD API backed by SQLite.")
+app = FastAPI(title="Task API", version="1.0", description="A simple to-do CRUD API backed by PostgreSQL.")
 
 
-# Create tasks.db, its table and the 3 example tasks (only on the first run)
+# Create the tasks table and the 3 example tasks in Postgres (only on the first run)
 db.init_db()
 
 
@@ -133,7 +133,7 @@ def get_task(task_id: int):
           description="Create a task from a title; it starts with done=false.",
           response_model=Task, responses={201: {"description": "Task created"}, **BAD_REQUEST})
 def create_task(body: TaskCreate):
-    # INSERT INTO tasks; SQLite assigns the id and done starts as false (0)
+    # INSERT INTO tasks; Postgres assigns the id and done starts as false
     return db.create_task(body.title)
 
 
