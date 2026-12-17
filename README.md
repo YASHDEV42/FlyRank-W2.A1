@@ -17,7 +17,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-The server runs at http://localhost:8000. There is no database setup step: on first start the app creates `tasks.db`, the `tasks` table and the 3 example tasks by itself.
+The server runs at <http://localhost:8000>. There is no database setup step: on first start the app creates `tasks.db`, the `tasks` table and the 3 example tasks by itself.
 
 ## Why SQLite?
 
@@ -33,11 +33,11 @@ The server runs at http://localhost:8000. There is no database setup step: on fi
 
 ## How the code is organised
 
-| File | Job |
-|------|-----|
-| `main.py` | The API: routes, validation, error format. Almost unchanged from A1. |
-| `db.py` | The storage layer: every SQL query lives here. |
-| `smoke_test.sh` | Calls every endpoint with curl and checks the status codes. |
+| File            | Job                                                                  |
+| --------------- | -------------------------------------------------------------------- |
+| `main.py`       | The API: routes, validation, error format. Almost unchanged from A1. |
+| `db.py`         | The storage layer: every SQL query lives here.                       |
+| `smoke_test.sh` | Calls every endpoint with curl and checks the status codes.          |
 
 The schema is one table:
 
@@ -57,19 +57,19 @@ CREATE INDEX IF NOT EXISTS idx_tasks_done ON tasks (done);
 
 ## Endpoints
 
-| Method | Path | Description | SQL behind it | Success | Errors |
-|--------|------|-------------|---------------|---------|--------|
-| GET | `/` | API info | – | 200 | – |
-| GET | `/health` | Health check | – | 200 | – |
-| GET | `/tasks` | List all tasks | `SELECT * FROM tasks ORDER BY id` | 200 | – |
-| GET | `/tasks?done=true\|false` | Only done / only open tasks | `... WHERE done = ?` | 200 | 400 |
-| GET | `/tasks?search=milk` | Title contains the word (case-insensitive) | `... WHERE title LIKE ?` | 200 | – |
-| GET | `/tasks/{id}` | Get one task | `SELECT * FROM tasks WHERE id = ?` | 200 | 400, 404 |
-| POST | `/tasks` | Create a task from `{"title": "..."}` | `INSERT INTO tasks (title, done) VALUES (?, ?)` | 201 | 400 |
-| PUT | `/tasks/{id}` | Update `title` and/or `done` | `UPDATE tasks SET title = ?, done = ? WHERE id = ?` | 200 | 400, 404 |
-| DELETE | `/tasks/{id}` | Delete a task (empty body) | `DELETE FROM tasks WHERE id = ?` | 204 | 400, 404 |
-| GET | `/stats` | `{"total", "done", "open"}` | `SELECT COUNT(*), SUM(done) FROM tasks` | 200 | – |
-| POST | `/reset` | Restore the 3 example tasks | `DELETE FROM tasks` + seed, one transaction | 200 | – |
+| Method | Path                      | Description                                | SQL behind it                                       | Success | Errors   |
+| ------ | ------------------------- | ------------------------------------------ | --------------------------------------------------- | ------- | -------- |
+| GET    | `/`                       | API info                                   | –                                                   | 200     | –        |
+| GET    | `/health`                 | Health check                               | –                                                   | 200     | –        |
+| GET    | `/tasks`                  | List all tasks                             | `SELECT * FROM tasks ORDER BY id`                   | 200     | –        |
+| GET    | `/tasks?done=true\|false` | Only done / only open tasks                | `... WHERE done = ?`                                | 200     | 400      |
+| GET    | `/tasks?search=milk`      | Title contains the word (case-insensitive) | `... WHERE title LIKE ?`                            | 200     | –        |
+| GET    | `/tasks/{id}`             | Get one task                               | `SELECT * FROM tasks WHERE id = ?`                  | 200     | 400, 404 |
+| POST   | `/tasks`                  | Create a task from `{"title": "..."}`      | `INSERT INTO tasks (title, done) VALUES (?, ?)`     | 201     | 400      |
+| PUT    | `/tasks/{id}`             | Update `title` and/or `done`               | `UPDATE tasks SET title = ?, done = ? WHERE id = ?` | 200     | 400, 404 |
+| DELETE | `/tasks/{id}`             | Delete a task (empty body)                 | `DELETE FROM tasks WHERE id = ?`                    | 204     | 400, 404 |
+| GET    | `/stats`                  | `{"total", "done", "open"}`                | `SELECT COUNT(*), SUM(done) FROM tasks`             | 200     | –        |
+| POST   | `/reset`                  | Restore the 3 example tasks                | `DELETE FROM tasks` + seed, one transaction         | 200     | –        |
 
 Every error is JSON in the form `{ "error": "<message>" }`, for example `{"error": "Task 99 not found"}`.
 Validation problems (missing or empty title, wrong types, empty body) return **400**, not FastAPI's default 422.
@@ -116,4 +116,18 @@ After the `DELETE`, `GET /tasks` returned `[]` straight away, without restarting
 
 ## Swagger UI
 
-Interactive docs are built in at http://localhost:8000/docs. Use "Try it out" to call any endpoint from the browser.
+Interactive docs are built in at <http://localhost:8000/docs>. Use "Try it out" to call any endpoint from the browser.
+
+## Database (W3 A3: Postgres in Docker)
+
+Start Postgres in a container (data kept in the `taskdata` volume):
+
+```bash
+docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks \
+  -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:17
+```
+
+Open a SQL prompt inside it: `docker exec -it taskdb psql -U postgres -d tasks`
+
+> Pinned to `postgres:17`: from Postgres 18 the official image expects the volume at
+> `/var/lib/postgresql` and refuses to start with a mount at `/var/lib/postgresql/data`.
